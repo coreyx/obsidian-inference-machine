@@ -100,6 +100,10 @@ export interface Template {
 	origin?: TemplateOrigin;
 	/** Rules, one per line, that preselect this template for matching notes (REQ-22). */
 	triggers?: string[];
+	/** Give this template's notes OKF fields (Q75). Left out, the global setting applies. */
+	okfFields?: boolean;
+	/** The OKF `type` this template's notes get (Q78). Left out, the global default type applies. */
+	okfType?: string;
 }
 
 /** Provenance of a built-in template's copy in user data. */
@@ -163,6 +167,12 @@ export interface GlobalSettings {
 	/** What to do when the output name is taken (10.0.4). */
 	collision: 'number' | 'ask';
 	lmStudioPort: number;
+	/** Give new notes the Open Knowledge Format fields: type, description, resource, generated (Q75). Off by default. */
+	okfFields: boolean;
+	/** The OKF type for templates that don't set their own (Q78). Unset means none, so the popup asks (Q77). */
+	okfType?: string;
+	/** Types offered in type fields alongside the ones the vault already uses (Q79, Q85). */
+	suggestedTypes: string[];
 }
 
 /**
@@ -186,4 +196,6 @@ export interface TemplateChoices {
 	engineId?: string;
 	/** The output location picked in the popup for this template. */
 	location?: OutputLocation;
+	/** The OKF type typed in the popup for this template (Q82). */
+	okfType?: string;
 }

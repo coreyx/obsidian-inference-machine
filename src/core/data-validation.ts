@@ -175,7 +175,7 @@ function checkProperties(raw: unknown, label: string): Checked<PropertyDef[]> {
 }
 
 const OPTIONAL_TEXT_FIELDS = ['prompt', 'context', 'noteNameFormat', 'noteContentFormat', 'engineId'] as const;
-const OPTIONAL_BOOLEAN_FIELDS = ['omitEmptyProperties', 'skipPreview', 'openAfterCreate', 'carryImages', 'carryProperties'] as const;
+const OPTIONAL_BOOLEAN_FIELDS = ['omitEmptyProperties', 'skipPreview', 'openAfterCreate', 'carryImages', 'carryProperties', 'okfFields'] as const;
 
 /**
  * Validates one template. With `requireId`, a template without an id is
@@ -225,6 +225,12 @@ export function checkTemplate(raw: unknown, options: { requireId: boolean }): Ch
 			problems.push(`${label}: references settings aren't valid`);
 		}
 	}
+	if (raw.okfType !== undefined) {
+		// An empty type means "inherit", the same as leaving it out.
+		if (typeof raw.okfType === 'string') {
+			if (raw.okfType.trim() !== '') template.okfType = raw.okfType.trim();
+		} else problems.push(`${label}: "okfType" must be text`);
+	}
 	if (raw.triggers !== undefined) {
 		if (Array.isArray(raw.triggers) && raw.triggers.every((t) => typeof t === 'string')) template.triggers = [...(raw.triggers)];
 		else problems.push(`${label}: triggers must be a list of text`);
@@ -256,6 +262,30 @@ function checkExcludedProperties(raw: unknown, problems: string[]): string[] {
 	return names;
 }
 
+/**
+ * Reads the global list of suggested OKF types (Q79): trimmed names, with
+ * empty entries and case-insensitive duplicates left out.
+ */
+function checkSuggestedTypes(raw: unknown, problems: string[]): string[] {
+	if (raw === undefined) return [];
+	if (!Array.isArray(raw)) {
+		problems.push('Global settings: "Suggested types" isn\'t a list, so it was emptied');
+		return [];
+	}
+	const names: string[] = [];
+	let leftOut = false;
+	for (const item of raw) {
+		if (typeof item !== 'string' || item.trim() === '') {
+			leftOut = true;
+			continue;
+		}
+		const name = item.trim();
+		if (!names.some((kept) => kept.toLowerCase() === name.toLowerCase())) names.push(name);
+	}
+	if (leftOut) problems.push('Global settings: entries in "Suggested types" that aren\'t type names were left out');
+	return names;
+}
+
 /** Validates the global config, filling anything missing or invalid from the built-in defaults. */
 export function fillGlobal(raw: unknown): Checked<GlobalSettings> {
 	const source = isRecord(raw) ? raw : {};
@@ -280,8 +310,11 @@ export function fillGlobal(raw: unknown): Checked<GlobalSettings> {
 		collision: source.collision === 'ask' || source.collision === 'number' ? source.collision : DEFAULTS.collision,
 		lmStudioPort:
 			isPositiveInteger(source.lmStudioPort) && source.lmStudioPort <= 65535 ? source.lmStudioPort : DEFAULTS.lmStudioPort,
+		okfFields: typeof source.okfFields === 'boolean' ? source.okfFields : DEFAULTS.okfFields,
+		suggestedTypes: checkSuggestedTypes(source.suggestedTypes, problems),
 	};
 	if (typeof source.noteNameFormat === 'string') global.noteNameFormat = source.noteNameFormat;
+	if (typeof source.okfType === 'string' && source.okfType.trim() !== '') global.okfType = source.okfType.trim();
 	return { value: global, problems };
 }
 
@@ -302,6 +335,7 @@ export function fillUiState(raw: unknown): UiState {
 		if (typeof entry.engineId === 'string') kept.engineId = entry.engineId;
 		const location = checkLocation(entry.location, 'Popup state');
 		if (location.value) kept.location = location.value;
+		if (typeof entry.okfType === 'string' && entry.okfType.trim() !== '') kept.okfType = entry.okfType.trim();
 		if (Object.keys(kept).length > 0) choices[templateId] = kept;
 	}
 	if (Object.keys(choices).length > 0) ui.templateChoices = choices;

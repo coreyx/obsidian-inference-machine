@@ -81,7 +81,7 @@ Three smaller rules, decided here:
 ### Settings and state
 
 #### [MODIFY] `src/core/schema.ts`
-- [ ] **TASK-1:** Add the OKF fields to the data model:
+- [x] **TASK-1:** Add the OKF fields to the data model:
   - `GlobalSettings`:
     - `okfFields: boolean`: the global switch.
     - `okfType?: string`: the default type.
@@ -93,7 +93,7 @@ Three smaller rules, decided here:
   - Document each field with its Q-id.
 
 #### [MODIFY] `src/core/defaults.ts`, `src/core/data-validation.ts`
-- [ ] **TASK-2:** Defaults and loading:
+- [x] **TASK-2:** Defaults and loading:
   - **Defaults:** `okfFields: false` and `suggestedTypes: []` in `RunDefaults`, `DEFAULTS` and `defaultGlobalSettings()`.
   - **`fillGlobal`:**
     - Reads `okfFields`, which must be a boolean.

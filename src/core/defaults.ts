@@ -21,6 +21,7 @@ export interface RunDefaults {
 	omitEmptyProperties: boolean;
 	collision: 'number' | 'ask';
 	lmStudioPort: number;
+	okfFields: boolean;
 	tagging: TaggingSettings;
 }
 
@@ -45,6 +46,8 @@ export const DEFAULTS: Readonly<RunDefaults> = deepFreeze({
 	omitEmptyProperties: false,
 	collision: 'number',
 	lmStudioPort: 1234,
+	// OKF fields change every new note's frontmatter and add a request, so they're opt-in (Q75).
+	okfFields: false,
 	tagging: {
 		mergeSourceTags: true,
 		aiTagging: false,
@@ -83,6 +86,8 @@ export function defaultGlobalSettings(): GlobalSettings {
 		excludedProperties: [...DEFAULTS.excludedProperties],
 		collision: DEFAULTS.collision,
 		lmStudioPort: DEFAULTS.lmStudioPort,
+		okfFields: DEFAULTS.okfFields,
+		suggestedTypes: [],
 	};
 }
 

@@ -154,6 +154,20 @@ describe('checkTemplate', () => {
 		expect(checkTemplate({ name: 'P', properties: {} }, { requireId: false }).problems).toEqual(['Template "P": properties must be a list']);
 	});
 
+	it('reads a template\'s OKF switch and type, with an empty type meaning inherit (Q75, Q78)', () => {
+		expect(checkTemplate({ id: 't', name: 'n', okfFields: false, okfType: ' Webpage Summary ' }, { requireId: true }).value).toEqual({
+			id: 't',
+			name: 'n',
+			okfFields: false,
+			okfType: 'Webpage Summary',
+		});
+		expect(checkTemplate({ id: 't', name: 'n', okfType: '' }, { requireId: true }).value).toEqual({ id: 't', name: 'n' });
+		expect(checkTemplate({ id: 't', name: 'n', okfFields: 'on', okfType: 3 }, { requireId: true }).problems).toEqual([
+			'Template "n": "okfFields" must be true or false',
+			'Template "n": "okfType" must be text',
+		]);
+	});
+
 	it('ignores an incomplete origin rather than trusting it', () => {
 		expect(checkTemplate({ id: 't', name: 'n', origin: { builtInId: 'x' } }, { requireId: true }).value?.origin).toBeUndefined();
 	});
@@ -212,6 +226,30 @@ describe('fillGlobal and fillUiState', () => {
 		});
 		expect(ui).toEqual({ templateChoices: { t2: { engineId: 'e2' } } });
 		expect(fillUiState({ templateChoices: [] })).toEqual({});
+	});
+
+	it('starts with OKF fields off, no default type and no suggested types (Q75, Q78)', () => {
+		const global = fillGlobal(undefined).value;
+		expect(global?.okfFields).toBe(false);
+		expect(global?.okfType).toBeUndefined();
+		expect(global?.suggestedTypes).toEqual([]);
+	});
+
+	it('reads the OKF settings, trimming the default type and the suggested types', () => {
+		const result = fillGlobal({ okfFields: true, okfType: ' Webpage Summary ', suggestedTypes: [' Guide', 'guide', 'Reference', 3, ' '] });
+		expect(result.value).toMatchObject({ okfFields: true, okfType: 'Webpage Summary', suggestedTypes: ['Guide', 'Reference'] });
+		expect(result.problems).toEqual(['Global settings: entries in "Suggested types" that aren\'t type names were left out']);
+		expect(fillGlobal({ okfFields: 'yes', okfType: '  ' }).value).toMatchObject({ okfFields: false });
+		expect(fillGlobal({ okfType: '  ' }).value?.okfType).toBeUndefined();
+		const wrong = fillGlobal({ suggestedTypes: 'Guide' });
+		expect(wrong.value?.suggestedTypes).toEqual([]);
+		expect(wrong.problems).toEqual(['Global settings: "Suggested types" isn\'t a list, so it was emptied']);
+	});
+
+	it('keeps a remembered OKF type, trimmed, and forgets an empty one (Q82)', () => {
+		expect(fillUiState({ templateChoices: { t1: { okfType: ' Guide ' }, t2: { okfType: ' ' }, t3: { okfType: 4 } } })).toEqual({
+			templateChoices: { t1: { okfType: 'Guide' } },
+		});
 	});
 
 	it('forgets the single location older versions remembered for every template', () => {
