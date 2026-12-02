@@ -158,7 +158,7 @@ Three smaller rules, decided here:
   - Each layer is recorded in `sources`, as for other fields.
 
 #### [MODIFY] `src/core/output.ts`
-- [ ] **TASK-7:** `assembleNote` gains an optional `okf` input (`{ type, description?, created, generatedAt, resource? }`).
+- [x] **TASK-7:** `assembleNote` gains an optional `okf` input (`{ type, description?, created, generatedAt, resource? }`).
   - **Without it:** the code path is unchanged, so the output is byte-for-byte as today.
   - **With it:**
     - The source and AI layers' `type`, `description`, `created`, `generated` and `resource` are skipped.

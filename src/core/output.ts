@@ -1,4 +1,5 @@
 import { isRecord } from './data-validation';
+import { applyOkfFields, okfFrontmatter, type OkfFields } from './okf';
 import type { PropertyType } from './schema';
 
 /**
@@ -277,6 +278,8 @@ export interface AssembleInput {
 	leadingImages?: readonly string[];
 	omitEmptyProperties: boolean;
 	stringifyYaml: StringifyYaml;
+	/** OKF fields to write (spec/okf-fields). Left out, the frontmatter is written exactly as before OKF fields existed. */
+	okf?: OkfFields;
 }
 
 /** Builds the complete note text: YAML frontmatter, then the body. */
@@ -287,6 +290,8 @@ export function assembleNote(input: AssembleInput): string {
 	// the template's properties, then the AI output's, then the source note's.
 	for (const layer of [input.aiProperties, input.sourceProperties ?? {}]) {
 		for (const [name, value] of Object.entries(layer)) {
+			// A draft source doesn't make its summary a draft (Q87).
+			if (input.okf && layer === input.sourceProperties && name.toLowerCase() === 'status' && value === 'draft') continue;
 			if (!Object.keys(frontmatter).some((existing) => existing.toLowerCase() === name.toLowerCase())) frontmatter[name] = value;
 		}
 	}
@@ -304,6 +309,13 @@ export function assembleNote(input: AssembleInput): string {
 	body = blankLineAfterHeadings(body);
 	if (!body.endsWith('\n')) body += '\n';
 
+	if (input.okf) {
+		// Carried and template values for the OKF keys keep their places, with the OKF values (TASK-4).
+		const { tags, ...rest } = frontmatter;
+		const entries = applyOkfFields(rest, input.okf);
+		if (tags !== undefined) entries.push(['tags', tags]);
+		return `---\n${okfFrontmatter(entries, input.stringifyYaml)}---\n${body}`;
+	}
 	if (Object.keys(frontmatter).length === 0) return body;
 	const yaml = input.stringifyYaml(frontmatter);
 	return `---\n${yaml}${yaml.endsWith('\n') ? '' : '\n'}---\n${body}`;

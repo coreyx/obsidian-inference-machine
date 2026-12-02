@@ -229,3 +229,76 @@ describe('filenames (10.0.3)', () => {
 		expect(numbered('Alpha - Summary', 1)).toBe('Alpha - Summary 1');
 	});
 });
+
+describe('assembleNote: OKF fields (spec/okf-fields)', () => {
+	const okf = {
+		type: 'Webpage Summary',
+		description: 'Explains how example studios use procedural tools to speed up character modeling for indie games.',
+		created: '2026-11-30T09:15:00',
+		generatedAt: '2026-11-30T09:15:00-08:00',
+		resource: 'https://example.com/2026/11/example-article',
+	};
+	/** A synthetic web clipping's frontmatter, as Web Clipper writes it. */
+	const clipping = {
+		type: 'Webpage Clipping',
+		created: '2026-11-29T20:01:00',
+		title: 'Example Article Title',
+		source: 'https://example.com/2026/11/example-article',
+		host: 'example.com',
+		author: ['[[Example Author]]'],
+		published: '2026-11-28',
+		description: 'The clipper\'s description of the article.',
+		status: 'draft',
+		image: 'https://example.com/images/example.jpg',
+	};
+
+	it('writes the vault example\'s frontmatter from a clipping', () => {
+		const text = assemble({
+			properties: [{ name: 'created', value: '2026-11-30' }],
+			sourceProperties: clipping,
+			tags: ['clippings'],
+			references: { heading: '# References', link: '[Example Article Title](../Example%20Article%20Title.md)' },
+			okf,
+		});
+		expect(text).toBe(
+			[
+				'---',
+				'type: Webpage Summary',
+				'created: 2026-11-30T09:15:00',
+				'generated:',
+				'  by: tool:inference-machine',
+				'  at: "2026-11-30T09:15:00-08:00"',
+				'title: Example Article Title',
+				'source: https://example.com/2026/11/example-article',
+				'resource: https://example.com/2026/11/example-article',
+				'host: example.com',
+				'author:',
+				'  - "[[Example Author]]"',
+				'published: 2026-11-28',
+				`description: ${okf.description}`,
+				'image: https://example.com/images/example.jpg',
+				'tags:',
+				'  - clippings',
+				'---',
+				'Body',
+				'',
+				'# References',
+				'',
+				'- [Example Article Title](../Example%20Article%20Title.md)',
+				'',
+			].join('\n'),
+		);
+	});
+
+	it('keeps a status other than draft, and drops only the source\'s draft', () => {
+		expect(assemble({ sourceProperties: { status: 'stable' }, okf })).toContain('\nstatus: stable\n');
+		expect(assemble({ sourceProperties: { status: 'draft' }, okf })).not.toContain('status');
+		expect(assemble({ aiProperties: { status: 'draft' }, okf })).toContain('\nstatus: draft\n');
+	});
+
+	it('leaves the output as it was without OKF fields', () => {
+		expect(assemble({ properties: [{ name: 'created', value: '2026-11-30' }], sourceProperties: clipping })).toBe(
+			`---\n${stringifyYaml({ created: '2026-11-30', ...Object.fromEntries(Object.entries(clipping).filter(([k]) => k !== 'created')) })}---\nBody\n`,
+		);
+	});
+});
