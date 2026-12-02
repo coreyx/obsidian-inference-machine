@@ -140,7 +140,7 @@ I ran `npm test` (Vitest with the coverage thresholds): **28 files, 455 tests pa
 
 ## Manual Verification
 
-The automated tests use a mock model. These steps cover a real model's description, your own vault's types, and the vault's audit.
+The automated tests use a mock model. These steps cover a real model's description, your own vault's types, and the vault's audit. Steps 4 to 6 are also covered by the end-to-end tests in `test/e2e/specs/okf.e2e.ts`. Step 4 was added after the wrap-up.
 
 1. **Turn it on:** in **Settings → Inference Machine → OKF fields**, turn on **Add OKF fields**. Paste your vault's type names into **Suggested types**, one per line.
 2. **Run on a web clipping:**

@@ -140,6 +140,28 @@ describe('OKF fields', function () {
 		await expect(typeInput()).toHaveValue('Webpage Summary');
 	});
 
+	it('remembers a typed type for the template, and Use template settings forgets it (Q82)', async function () {
+		await reset(snapshot, 'cors', OKF_ON);
+		await createNote(CLIPPING_PATH, CLIPPING);
+		await openNote(CLIPPING_PATH);
+		await openPopup();
+		await expect(typeInput()).toHaveValue('Webpage Summary');
+		await typeInput().click();
+		await browser.keys(['Control', 'a']);
+		await browser.keys('Guide');
+		await browser.keys('Escape');
+		await browser.keys('Escape');
+		await popup().waitForExist({ reverse: true });
+
+		// Another note, same template: the typed type comes back.
+		await openNote('Alpha.md');
+		await openPopup();
+		await expect(typeInput()).toHaveValue('Guide');
+		await popupButton('Use template settings').click();
+		await expect(typeInput()).toHaveValue('Webpage Summary');
+		await expect(popupButton('Use template settings')).not.toExist();
+	});
+
 	it('keeps Run disabled until there is a type, and suggests the vault\'s types (Q77, Q79)', async function () {
 		await reset(snapshot, 'cors', { globalSettings: { okfFields: true, suggestedTypes: ['Video Summary'] } });
 		await createNote(CLIPPING_PATH, CLIPPING);
