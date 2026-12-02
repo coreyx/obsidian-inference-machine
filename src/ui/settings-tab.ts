@@ -12,6 +12,7 @@ import { runLmStudioDetection } from './detect-flow';
 import { EngineModal, PROVIDER_LABELS } from './engine-modal';
 import { addSubfolderField, SUBFOLDER_LABEL } from './subfolder-field';
 import { formatLabel, TemplateEditorModal } from './template-editor';
+import { TypeSuggest } from './type-suggest';
 
 /** What the settings tab needs from the plugin. */
 export interface SettingsContext {
@@ -94,6 +95,8 @@ export class InferenceMachineSettingTab extends PluginSettingTab {
 				return g.carryProperties;
 			case 'excludedProperties':
 				return g.excludedProperties.join(', ');
+			case 'okfFields':
+				return g.okfFields;
 			case 'collision':
 				return g.collision;
 			case 'tagging.format':
@@ -168,6 +171,9 @@ export class InferenceMachineSettingTab extends PluginSettingTab {
 				case 'collision':
 					g.collision = value === 'ask' ? 'ask' : 'number';
 					return;
+				case 'okfFields':
+					g.okfFields = value === true;
+					return;
 				case 'tagging.format':
 					g.tagging.format = value === 'custom' ? { custom: 'lowercase words joined by hyphens' } : (value as TagFormat);
 					markStructural();
@@ -195,6 +201,7 @@ export class InferenceMachineSettingTab extends PluginSettingTab {
 			this.templateActions(),
 			this.outputDefaults(),
 			this.carryOverDefaults(),
+			this.okfDefaults(),
 			this.tagDefaults(),
 			this.about(),
 		];
@@ -503,6 +510,59 @@ export class InferenceMachineSettingTab extends PluginSettingTab {
 					desc: 'Comma-separated property names.',
 					visible: () => this.settings.carryProperties,
 					control: { type: 'text', key: 'excludedProperties', placeholder: 'aliases, cssclasses' },
+				},
+			],
+		};
+	}
+
+	/** Saves a change made in a hand-rendered field without rebuilding the tab under the cursor. */
+	private saveQuietly(change: (g: GlobalSettings) => void): void {
+		this.savingControl = true;
+		void this.ctx.store.update(({ globalSettings: g }) => change(g)).finally(() => (this.savingControl = false));
+	}
+
+	/** OKF fields (spec/okf-fields): the switch, the default type, and the types to suggest. */
+	private okfDefaults(): SettingDefinitionItem {
+		return {
+			type: 'group',
+			heading: 'OKF fields',
+			items: [
+				{
+					name: 'Add OKF fields',
+					desc: 'Give new notes a type, a description, the web address they\'re about and who generated them, following the Open Knowledge Format. Templates can turn this on or off for themselves.',
+					aliases: ['Open Knowledge Format', 'type', 'description', 'generated'],
+					control: { type: 'toggle', key: 'okfFields' },
+				},
+				{
+					name: 'Default type',
+					desc: 'The type for templates that don\'t set their own. Empty: the popup asks for one.',
+					render: (setting) => {
+						setting.addText((text) => {
+							text.setPlaceholder('Reference').setValue(this.settings.okfType ?? '');
+							const save = (value: string) =>
+								this.saveQuietly((g) => {
+									if (value.trim() === '') delete g.okfType;
+									else g.okfType = value.trim();
+								});
+							text.onChange(save);
+							new TypeSuggest(this.app, text.inputEl, () => this.settings.suggestedTypes, save);
+						});
+					},
+				},
+				{
+					name: 'Suggested types',
+					desc: 'Offered in type fields along with the types your notes already use. One per line, or separated by commas.',
+					render: (setting) => {
+						setting.addTextArea((area) => {
+							area.setPlaceholder('One type per line').setValue(this.settings.suggestedTypes.join('\n'));
+							area.onChange((value) =>
+								this.saveQuietly((g) => {
+									const names = value.split(/[\n,]/u).map((name) => name.trim()).filter((name) => name !== '');
+									g.suggestedTypes = names.filter((name, i) => names.findIndex((n) => n.toLowerCase() === name.toLowerCase()) === i);
+								}),
+							);
+						});
+					},
 				},
 			],
 		};

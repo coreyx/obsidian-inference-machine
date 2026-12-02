@@ -200,7 +200,7 @@ Three smaller rules, decided here:
   - Picking a value fills the input and fires its change handler. Free text stays allowed.
 
 #### [MODIFY] `src/ui/settings-tab.ts`
-- [ ] **TASK-12:** A new **OKF fields** group after **Carry over from the source**:
+- [x] **TASK-12:** A new **OKF fields** group after **Carry over from the source**:
   - **Add OKF fields**: a toggle for `okfFields`, with the description "Give new notes a type, description, resource and generated fields (Open Knowledge Format)."
   - **Default type**: a text field for `okfType` with `TypeSuggest`, and the description "Used by templates that don't set their own type."
   - **Suggested types**: a text area for `suggestedTypes`, one per line or comma-separated, with the description "Offered in type fields alongside the types your vault already uses."
