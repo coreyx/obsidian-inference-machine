@@ -167,7 +167,7 @@ Three smaller rules, decided here:
     - `omitEmptyProperties` still applies to the other keys.
 
 #### [MODIFY] `src/core/compose.ts`
-- [ ] **TASK-8:** OKF fields in the composed note:
+- [x] **TASK-8:** OKF fields in the composed note:
   - `ComposedNote` exposes the rendered `body`, for the description request, and whether the template set a non-empty `description` property.
   - `AssembleExtras` gains `description?`.
   - When `config.okf.enabled`, `composeNote` builds the `okf` input:

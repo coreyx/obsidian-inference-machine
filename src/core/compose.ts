@@ -1,5 +1,6 @@
 import { alreadyEmbedded, findLeadingImages, type CarriedImage, type LeadingImage } from './leading-images';
 import type { NoteSnapshot } from './note';
+import { localDateTime, offsetDateTime, okfResource, sourceType, type OkfFields } from './okf';
 import { assembleNote, prepareOutput, typeProperties, type ParseYaml, type RenderedProperty, type StringifyYaml } from './output';
 import type { RunConfig } from './resolve';
 import { buildTags, type DroppedTag } from './tags/pipeline';
@@ -43,6 +44,10 @@ export interface ComposedNote {
 	dropped: DroppedTag[];
 	/** The source's leading images, when the run carries them; the caller relinks them for the output path. */
 	leadingImages: LeadingImage[];
+	/** The rendered body, before images and the source link: what the OKF description describes. */
+	body: string;
+	/** The template's own non-empty `description` property. With OKF fields on, it's kept and no description is requested. */
+	templateDescription?: string;
 	/** The final note text, with the carried images at the top and the source link under the references heading. */
 	assemble(extras?: AssembleExtras): string;
 }
@@ -53,6 +58,14 @@ export interface AssembleExtras {
 	link?: string;
 	/** The leading images, relinked for the output path. */
 	images?: readonly CarriedImage[];
+	/** The OKF description from the description request; ignored when OKF fields are off. */
+	description?: string;
+}
+
+/** A template property's text value by name, matched case-insensitively; undefined when it's missing or empty. */
+function textProperty(properties: readonly { name: string; value: unknown }[], name: string): string | undefined {
+	const value = properties.find((p) => p.name.toLowerCase() === name)?.value;
+	return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 }
 
 /**
@@ -124,14 +137,34 @@ export async function composeNote(input: ComposeInput): Promise<ComposedNote> {
 		settings: config.tagging,
 	});
 
+	const templateDescription = textProperty(properties, 'description');
+	/** The run's OKF fields, or undefined when they're off or there's no type to write. */
+	const okfFields = (description: string | undefined): OkfFields | undefined => {
+		if (!config.okf.enabled) return undefined;
+		const type = (config.okf.keepSourceType ? sourceType(note.properties) : undefined) ?? config.okf.type;
+		if (type === undefined) return undefined;
+		const resource = textProperty(properties, 'resource') ?? okfResource(note.properties);
+		const kept = templateDescription ?? description;
+		return {
+			type,
+			created: localDateTime(input.now),
+			generatedAt: offsetDateTime(input.now),
+			...(kept !== undefined ? { description: kept } : {}),
+			...(resource !== undefined ? { resource } : {}),
+		};
+	};
+
 	return {
 		fileName,
+		body,
+		...(templateDescription !== undefined ? { templateDescription } : {}),
 		notices: [...notices],
 		dropped: tags.dropped,
 		// A selection run carries only the images at the start of the selection (Q56).
 		leadingImages: config.carryImages ? findLeadingImages(note.selection ?? note.body) : [],
-		assemble: ({ link, images = [] } = {}) =>
-			assembleNote({
+		assemble: ({ link, images = [], description } = {}) => {
+			const okf = okfFields(description);
+			return assembleNote({
 				body,
 				// An image the output already shows isn't added again (Q46).
 				leadingImages: config.carryImages ? images.filter((image) => !alreadyEmbedded(body, image.targets)).map((image) => image.embed) : [],
@@ -142,6 +175,8 @@ export async function composeNote(input: ComposeInput): Promise<ComposedNote> {
 				...(config.references.enabled && link !== undefined ? { references: { heading: config.references.heading, link } } : {}),
 				omitEmptyProperties: config.omitEmptyProperties,
 				stringifyYaml: input.yaml.stringify,
-			}),
+				...(okf ? { okf } : {}),
+			});
+		},
 	};
 }
