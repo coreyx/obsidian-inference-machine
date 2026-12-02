@@ -195,7 +195,7 @@ Three smaller rules, decided here:
   - Computed when a suggestion list opens; nothing is kept between openings.
 
 #### [NEW] `src/ui/type-suggest.ts`
-- [ ] **TASK-11:** `TypeSuggest extends AbstractInputSuggest<string>`, modeled on `FolderSuggest`:
+- [x] **TASK-11:** `TypeSuggest extends AbstractInputSuggest<string>`, modeled on `FolderSuggest`:
   - `getSuggestions(query)` returns `rankTypes(vaultTypeCounts(app), store.data.globalSettings.suggestedTypes, query)`.
   - Picking a value fills the input and fires its change handler. Free text stays allowed.
 
