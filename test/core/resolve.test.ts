@@ -178,7 +178,7 @@ describe('resolveRunConfig: OKF fields', () => {
 	it('is off by default, with no type (Q75, Q77)', () => {
 		const { config } = resolveRunConfig(input());
 		expect(config.okf).toEqual({ enabled: false, keepSourceType: false });
-		expect(config.sources['okf.enabled']).toBe('default');
+		expect(config.sources['okf.enabled']).toBe('global');
 		expect(config.sources['okf.type']).toBe('default');
 	});
 
