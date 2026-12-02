@@ -150,7 +150,7 @@ Three smaller rules, decided here:
   - `requestDescription(complete, request)`: returns `{ description?, notice? }`. The notice explains a left-out description.
 
 #### [MODIFY] `src/core/resolve.ts`
-- [ ] **TASK-6:** Resolve OKF settings for a run:
+- [x] **TASK-6:** Resolve OKF settings for a run:
   - `PopupOverrides` gains `okfType?: string` and `keepSourceType?: boolean`.
   - `RunConfig` gains `okf: { enabled: boolean; type?: string; keepSourceType: boolean }`.
     - `enabled` comes from the template, then the global setting, then the default (`false`).

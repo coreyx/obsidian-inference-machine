@@ -15,6 +15,20 @@ export type SettingsLayer = 'popup' | 'template' | 'global' | 'default';
 export interface PopupOverrides {
 	engineId?: string;
 	location?: OutputLocation;
+	/** The OKF type in the popup's Type field (Q82). */
+	okfType?: string;
+	/** Use the source note's own type for this run instead (Q76). Never remembered. */
+	keepSourceType?: boolean;
+}
+
+/** A run's OKF settings (spec/okf-fields). */
+export interface ResolvedOkf {
+	/** Give the note OKF fields: the template's switch, then the global one (Q75). */
+	enabled: boolean;
+	/** The type to write: the popup's, then the template's, then the global default. Undefined means none is set (Q77). */
+	type?: string;
+	/** Write the source's own type instead (Q76). */
+	keepSourceType: boolean;
 }
 
 /** Tagging settings for one run, with the template's preferred tags attached. */
@@ -42,6 +56,7 @@ export interface RunConfig {
 	omitEmptyProperties: boolean;
 	collision: 'number' | 'ask';
 	tagging: ResolvedTagging;
+	okf: ResolvedOkf;
 	/** Which layer supplied each field, keyed by field name (`tagging.aiTagging` for nested ones). */
 	sources: Record<string, SettingsLayer>;
 }
@@ -87,6 +102,21 @@ function resolveEngine(input: ResolveInput, notices: string[]): [EngineConfig | 
 	// Engines exist but none is marked default (for example, the default was deleted).
 	// Any engine is a better outcome than refusing to run.
 	return [input.engines[0], 'default'];
+}
+
+/** Records which layer supplied a field, and returns its value. */
+type FieldPicker = <T>(name: string, layers: [SettingsLayer, T | undefined][], fallback: T) => T;
+
+/** Resolves the OKF switch and type. An empty type at any layer counts as unset. */
+function resolveOkf(popup: PopupOverrides, tpl: Template, global: GlobalSettings, field: FieldPicker): ResolvedOkf {
+	const typeAt = (value: string | undefined) => (value !== undefined && value.trim() !== '' ? value.trim() : undefined);
+	const enabled = field('okf.enabled', [['template', tpl.okfFields], ['global', global.okfFields]], DEFAULTS.okfFields);
+	const type = field<string | undefined>(
+		'okf.type',
+		[['popup', typeAt(popup.okfType)], ['template', typeAt(tpl.okfType)], ['global', typeAt(global.okfType)]],
+		undefined,
+	);
+	return { enabled, ...(type !== undefined ? { type } : {}), keepSourceType: popup.keepSourceType === true };
 }
 
 /** Builds the fully populated configuration for one run. */
@@ -161,6 +191,7 @@ export function resolveRunConfig(input: ResolveInput): { config: RunConfig; noti
 		omitEmptyProperties: field('omitEmptyProperties', [['template', tpl.omitEmptyProperties]], DEFAULTS.omitEmptyProperties),
 		collision: field('collision', [['global', global.collision]], DEFAULTS.collision),
 		tagging,
+		okf: resolveOkf(popup, tpl, global, field),
 		sources,
 	};
 	return { config, notices };

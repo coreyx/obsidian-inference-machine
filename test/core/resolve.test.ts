@@ -171,3 +171,36 @@ describe('resolveRunConfig: layers', () => {
 		expect(template.tagging?.preferredTags).toEqual(['flashcards']);
 	});
 });
+
+describe('resolveRunConfig: OKF fields', () => {
+	const global = (overrides: Partial<GlobalSettings>): GlobalSettings => ({ ...defaultGlobalSettings(), ...overrides });
+
+	it('is off by default, with no type (Q75, Q77)', () => {
+		const { config } = resolveRunConfig(input());
+		expect(config.okf).toEqual({ enabled: false, keepSourceType: false });
+		expect(config.sources['okf.enabled']).toBe('default');
+		expect(config.sources['okf.type']).toBe('default');
+	});
+
+	it('lets a template turn OKF fields off or on against the global switch', () => {
+		const off = resolveRunConfig(input({ globalSettings: global({ okfFields: true }), template: { id: 't', name: 'T', okfFields: false } }));
+		expect(off.config.okf.enabled).toBe(false);
+		expect(off.config.sources['okf.enabled']).toBe('template');
+		const on = resolveRunConfig(input({ template: { id: 't', name: 'T', okfFields: true } }));
+		expect(on.config.okf.enabled).toBe(true);
+		const inherited = resolveRunConfig(input({ globalSettings: global({ okfFields: true }) }));
+		expect(inherited.config.okf.enabled).toBe(true);
+		expect(inherited.config.sources['okf.enabled']).toBe('global');
+	});
+
+	it('takes the type from the popup, then the template, then the global default, skipping empty ones (Q78, Q82)', () => {
+		const globalSettings = global({ okfFields: true, okfType: 'Reference' });
+		const template: Template = { id: 't', name: 'T', okfType: 'Webpage Summary' };
+		expect(resolveRunConfig(input({ globalSettings })).config.okf.type).toBe('Reference');
+		expect(resolveRunConfig(input({ globalSettings, template })).config.okf.type).toBe('Webpage Summary');
+		const popup = resolveRunConfig(input({ globalSettings, template, popup: { okfType: ' Guide ', keepSourceType: true } }));
+		expect(popup.config.okf).toEqual({ enabled: true, type: 'Guide', keepSourceType: true });
+		expect(popup.config.sources['okf.type']).toBe('popup');
+		expect(resolveRunConfig(input({ globalSettings, template, popup: { okfType: '  ' } })).config.okf.type).toBe('Webpage Summary');
+	});
+});
