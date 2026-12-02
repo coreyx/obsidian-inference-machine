@@ -50,6 +50,10 @@ describe('hasChoices', () => {
 		expect(hasChoices(ui, 't3')).toBe(false);
 		expect(hasChoices(ui, undefined)).toBe(false);
 	});
+
+	it('counts a remembered OKF type (Q82)', () => {
+		expect(hasChoices({ templateChoices: { t1: { okfType: 'Guide' } } }, 't1')).toBe(true);
+	});
 });
 
 describe('pruneChoices', () => {
@@ -64,6 +68,12 @@ describe('pruneChoices', () => {
 		};
 		pruneChoices(ui, ['t1', 't2'], ['e1']);
 		expect(ui).toEqual({ templateChoices: { t1: { location: { mode: 'alongside' } }, t2: { engineId: 'e1' } } });
+	});
+
+	it('forgets a deleted template\'s remembered OKF type too', () => {
+		const ui: UiState = { templateChoices: { gone: { okfType: 'Guide' } } };
+		pruneChoices(ui, [], []);
+		expect(ui).toEqual({});
 	});
 
 	it('keeps everything that still exists', () => {
@@ -90,5 +100,11 @@ describe('changedChoiceFields (Q61)', () => {
 	it('names the set fields of a new template', () => {
 		expect(changedChoiceFields(undefined, { id: 't9', name: 'New', prompt: 'p' })).toEqual([]);
 		expect(changedChoiceFields(undefined, base)).toEqual(['engineId', 'location']);
+	});
+
+	it('names the OKF type when the template\'s type or OKF switch changed (Q82)', () => {
+		expect(changedChoiceFields(base, { ...base, okfType: 'Guide' })).toEqual(['okfType']);
+		expect(changedChoiceFields({ ...base, okfType: 'Guide' }, { ...base, okfType: 'Guide', okfFields: true })).toEqual(['okfType']);
+		expect(changedChoiceFields({ ...base, okfType: 'Guide' }, { ...base, okfType: 'Guide' })).toEqual([]);
 	});
 });

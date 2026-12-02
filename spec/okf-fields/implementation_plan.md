@@ -103,7 +103,7 @@ Three smaller rules, decided here:
   - **`fillUiState`:** reads `templateChoices[id].okfType` when it's a non-empty string.
 
 #### [MODIFY] `src/core/ui-state.ts`
-- [ ] **TASK-3:** Remembered type, under Q61 and Q62:
+- [x] **TASK-3:** Remembered type, under Q61 and Q62:
   - `changedChoiceFields` also reports `okfType` when the template's `okfType` or `okfFields` changed.
   - `hasChoices` counts a remembered `okfType`.
   - The field type used by `forgetChoices` and `rememberChoice` includes `okfType`.
