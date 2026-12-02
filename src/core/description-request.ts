@@ -55,6 +55,8 @@ export function parseDescription(raw: string): string | undefined {
 	const quoted = /^(["'“‘`])(.*)(["'”’`])$/u.exec(text);
 	if (quoted) text = quoted[2]!.trim();
 	if (text === '') return undefined;
+	// A heading means the model wrote a note instead of describing one.
+	if (/^#{1,6}(?:\s|$)/u.test(text)) return undefined;
 	if (text.split(/\s+/u).length > MAX_DESCRIPTION_WORDS) return undefined;
 	if (FORBIDDEN_OPENING.test(text) || FORBIDDEN_WORDS.test(text) || PLACEHOLDER_REMARK.test(text)) return undefined;
 	return text;

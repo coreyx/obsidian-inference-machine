@@ -3,6 +3,9 @@
 /** The main reply the server sends for a generation request. */
 export const MAIN_REPLY: string;
 
+/** The reply the server sends for the OKF description request. */
+export const DESCRIPTION_REPLY: string;
+
 /** A request the server received. */
 export interface RecordedRequest {
 	method: string;

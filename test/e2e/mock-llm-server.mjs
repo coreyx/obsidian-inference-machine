@@ -11,6 +11,9 @@ import http from 'node:http';
 /** The main reply: a short summary with the sections a summary template asks for. */
 export const MAIN_REPLY = '## Summary\nThe team plans to ship the beta next week.\n\n## Key points\n- The beta ships next week.\n- Ada leads the launch.';
 
+/** The reply to the OKF description request (spec/okf-fields). */
+export const DESCRIPTION_REPLY = 'Explains the plan to ship the beta next week.';
+
 function replyFor(body) {
 	const system = body.messages?.find((m) => m.role === 'system')?.content ?? '';
 	const user = body.messages?.find((m) => m.role === 'user')?.content ?? '';
@@ -21,6 +24,7 @@ function replyFor(body) {
 		return JSON.stringify({ prompts_responses: answers });
 	}
 	if (system.includes('suggest tags')) return JSON.stringify({ tags: ['launch-planning', 'beta'] });
+	if (system.includes('one-line description')) return DESCRIPTION_REPLY;
 	return MAIN_REPLY;
 }
 

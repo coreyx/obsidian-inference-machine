@@ -246,7 +246,7 @@ Three smaller rules, decided here:
     - A failed description is left out, with a notice.
 
 #### [NEW] `test/e2e/specs/okf.e2e.ts`
-- [ ] **TASK-16:** End-to-end scenarios in real Obsidian, using a synthetic web-clipping note (`example.com` addresses) and an engine stub:
+- [x] **TASK-16:** End-to-end scenarios in real Obsidian, using a synthetic web-clipping note (`example.com` addresses) and an engine stub:
   1. **OKF on:** the saved note's frontmatter matches the example's form, with `type` first, `created`, the quoted `generated.at`, `resource` after `source`, `description` and `tags`, and the **References** section unchanged.
   2. **OKF off:** the saved note is identical to one saved without this feature.
   3. **Template Off, global On:** the output is unchanged.

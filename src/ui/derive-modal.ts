@@ -220,6 +220,7 @@ export class DeriveModal extends Modal {
 		if (ownType !== undefined) {
 			setting.addDropdown((dropdown) =>
 				dropdown
+					.then((d) => d.selectEl.addClass('im-okf-type-choice'))
 					.addOption('template', 'Use this type')
 					.addOption('source', `Keep the source's type (${ownType})`)
 					.setValue(keeping ? 'source' : 'template')
@@ -232,6 +233,7 @@ export class DeriveModal extends Modal {
 		if (!keeping) {
 			setting.addText((text) => {
 				text.setPlaceholder(inheritedType ?? 'Type').setValue(typeInUse ?? '');
+				text.inputEl.addClass('im-okf-type');
 				const set = (value: string) => {
 					const typed = value.trim();
 					const templateId = this.templateId;

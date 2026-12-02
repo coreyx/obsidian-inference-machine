@@ -36,6 +36,7 @@ describe('parseDescription', () => {
 			'Lists the user\'s tasks.',
 			'The note is empty.',
 			'Placeholder for a future summary.',
+			'## Summary\nThe team ships next week.',
 			'Explains '.repeat(26).trim(),
 		]) {
 			expect(parseDescription(text)).toBeUndefined();
