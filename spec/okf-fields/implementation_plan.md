@@ -179,7 +179,7 @@ Three smaller rules, decided here:
 ### Run
 
 #### [MODIFY] `src/run/run-controller.ts`
-- [ ] **TASK-9:** Running with OKF fields:
+- [x] **TASK-9:** Running with OKF fields:
   - Right after the engine check, a run with `config.okf.enabled` and no type fails before any request is sent, with a message saying which template needs a type. This backs up the popup's check (Q77).
   - `RequestName` gains `'description'`.
   - After `composeNote`, when OKF fields are on and the template sets no `description`, `requestDescription` is sent with the composed body, tracked as `description`.

@@ -1,9 +1,11 @@
 import type { App, TFile } from 'obsidian';
 import type { ChatRequest, ChatResult } from '../core/chat';
 import { composeNote, type ComposedNote } from '../core/compose';
+import { buildDescriptionRequest, requestDescription, type DescriptionResult } from '../core/description-request';
 import { sanitizeFilename } from '../core/filename';
 import { answerMap, buildInlineRequest, collectTemplatePrompts, parseInlineResponse, unansweredNotice } from '../core/inline';
 import { withSelection, type NoteSnapshot } from '../core/note';
+import { sourceType } from '../core/okf';
 import type { ParseYaml, StringifyYaml } from '../core/output';
 import { resolveRunConfig, type PopupOverrides, type RunConfig } from '../core/resolve';
 import type { EngineConfig, Template } from '../core/schema';
@@ -58,8 +60,8 @@ export interface RunInput {
 	selection?: string;
 }
 
-/** The three requests a run can send (design decision 4). */
-export type RequestName = 'main' | 'inline' | 'tags' | 'model';
+/** The requests a run can send (design decision 4), the OKF description request, and loading an LM Studio model. */
+export type RequestName = 'main' | 'inline' | 'tags' | 'description' | 'model';
 
 /** A request too large for the engine's context window (REQ-16). */
 export interface OversizedRequest {
@@ -195,6 +197,10 @@ export class RunController {
 		if (!engineConfig) throw new Error('No engine is configured. Add one in Inference Machine\'s settings.');
 		// Checked before anything is sent, so a folder that leads out of the source's folder costs no request.
 		outputFolder(config.location, note);
+		// Q77: the popup asks for a type first; this backs it up for any other way a run starts.
+		if (config.okf.enabled && (config.okf.keepSourceType ? sourceType(note.properties) : undefined) === undefined && config.okf.type === undefined) {
+			throw new Error(`OKF fields are on for the template "${template.name}", but it has no type. Choose one in the popup, or set one for the template.`);
+		}
 		const notices = new Set(resolveNotices);
 		const addNotices = (list: string[]) => list.forEach((n) => notices.add(n));
 
@@ -316,6 +322,19 @@ export class RunController {
 		addNotices(composed.notices);
 		this.check(token);
 
+		// Q80: the description is of the new note, so it's asked for once the note's body exists.
+		// A template that writes its own description doesn't need one. With OKF fields off the
+		// request doesn't exist at all, so it reports no status.
+		let described: Settled<DescriptionResult> | undefined;
+		if (config.okf.enabled) {
+			const describe = composed.templateDescription === undefined;
+			const request = buildDescriptionRequest({ title: composed.fileName, body: composed.body });
+			described = await track('description', describe ? requestDescription((r, o) => engine.complete(r, o), request) : undefined);
+			this.check(token);
+		}
+		const description = described?.ok ? described.value.description : undefined;
+		if (described?.ok && described.value.notice) notices.add(described.value.notice);
+
 		const path = await this.planOutputPath(config, note, composed, callbacks);
 		this.check(token);
 		if (path === undefined) return { kind: 'cancelled' };
@@ -324,7 +343,7 @@ export class RunController {
 		const images = composed.leadingImages.map((image) => imageEmbed(app, source, image, path));
 		const dropped = droppedWarning(composed.dropped);
 		const preview: RunPreview = {
-			text: composed.assemble({ link, images }),
+			text: composed.assemble({ link, images, ...(description !== undefined ? { description } : {}) }),
 			path,
 			warnings: [...warnings, ...(dropped ? [dropped] : []), ...notices],
 			config,

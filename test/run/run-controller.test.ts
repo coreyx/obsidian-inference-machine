@@ -17,10 +17,11 @@ const ALPHA = '---\ntags: [Project]\nauthor: Ada\n---\n# Alpha\n\nWe ship the be
 const engineConfig: EngineConfig = { id: 'e1', name: 'Claude', provider: 'anthropic', model: 'claude-sonnet-5-5', secretId: 'k' };
 const summary: Template = { id: 'summary', name: 'Summary', prompt: 'Summarize this.' };
 
-type Kind = 'main' | 'inline' | 'tags';
-/** Which of the three requests a fake engine call is. */
+type Kind = 'main' | 'inline' | 'tags' | 'description';
+/** Which of the requests a fake engine call is. */
 function kindOf(request: ChatRequest, mode: 'stream' | 'complete'): Kind {
 	if (mode === 'stream') return 'main';
+	if (request.system?.includes('one-line description')) return 'description';
 	return request.system?.includes('prompts_responses') ? 'inline' : 'tags';
 }
 
@@ -629,5 +630,64 @@ describe('deriving from selected text (Q55, Q56, Q64)', () => {
 		const tagsRequest = engine.received.find((r) => r.mode === 'complete')!.request.user;
 		expect(tagsRequest).toContain(`Text selected from the note "Alpha":\n\n${SELECTED}`);
 		expect(tagsRequest).not.toContain('# Alpha');
+	});
+});
+
+describe('OKF fields (spec/okf-fields)', () => {
+	const okfSummary: Template = { ...summary, okfFields: true, okfType: 'Summary' };
+	const CLIPPING = '---\ntype: Webpage Clipping\nsource: https://example.com/a\nstatus: draft\n---\nArticle text.\n';
+
+	it('refuses to run without a type, before sending anything (Q77)', async () => {
+		const { run, engine } = await setup({ templates: [{ ...summary, okfFields: true }] });
+		expect(await run()).toMatchObject({
+			kind: 'failed',
+			error: { message: expect.stringMatching(/^OKF fields are on for the template "Summary", but it has no type\./u) },
+		});
+		expect(engine.received).toEqual([]);
+	});
+
+	it('runs with the source\'s own type when the popup keeps it (Q76)', async () => {
+		const { controller } = await setup({ templates: [{ ...summary, okfFields: true }], notes: { 'Projects/Alpha.md': CLIPPING } });
+		const outcome = await controller.start({ sourcePath: 'Projects/Alpha.md', templateId: 'summary', popup: { keepSourceType: true } });
+		expect(preview(outcome).text).toMatch(/^---\ntype: Webpage Clipping\n/u);
+	});
+
+	it('asks for the description after the main request, with the new note\'s name and body', async () => {
+		const statuses: string[] = [];
+		const { run, engine } = await setup({
+			templates: [okfSummary],
+			notes: { 'Projects/Alpha.md': CLIPPING },
+			responder: replies({ main: '## Summary\nShipping next week.', description: 'Explains the shipping plan.' }),
+		});
+		const result = preview(await run('summary', { onStatus: (name, state) => statuses.push(`${name}:${state}`) }));
+		expect(engine.received.map((r) => kindOf(r.request, r.mode))).toEqual(['main', 'description']);
+		expect(engine.received[1]?.request.user).toBe('The note, "Alpha - Summary":\n\n## Summary\nShipping next week.');
+		expect(statuses).toContain('description:done');
+		expect(result.text).toMatch(
+			/^---\ntype: Summary\ndescription: Explains the shipping plan\.\ncreated: 2026-10-17T09:00:00\ngenerated:\n {2}by: tool:inference-machine\n {2}at: "2026-10-17T09:00:00[+-]\d{2}:\d{2}"\nsource: https:\/\/example\.com\/a\nresource: https:\/\/example\.com\/a\n---\n/u,
+		);
+		expect(result.warnings).toEqual([]);
+	});
+
+	it('leaves the description out, with a warning, when the request fails or breaks the rules', async () => {
+		for (const description of [new Error('Timed out.'), 'This note explains things.']) {
+			const { run } = await setup({ templates: [okfSummary], responder: replies({ main: 'Text', description }) });
+			const result = preview(await run());
+			expect(result.text).not.toContain('description:');
+			expect(result.warnings.join('\n')).toMatch(/so the note has no description/u);
+		}
+	});
+
+	it('skips the description request when OKF fields are off, or the template writes its own', async () => {
+		const statuses: string[] = [];
+		const off = await setup();
+		await off.run('summary', { onStatus: (name, state) => statuses.push(`${name}:${state}`) });
+		expect(statuses.filter((s) => s.startsWith('description'))).toEqual([]);
+		const own = await setup({ templates: [{ ...okfSummary, properties: [{ name: 'description', value: 'Mine.', type: 'text' }] }] });
+		statuses.length = 0;
+		const result = preview(await own.run('summary', { onStatus: (name, state) => statuses.push(`${name}:${state}`) }));
+		expect(own.engine.received.map((r) => r.mode)).toEqual(['stream']);
+		expect(statuses).toContain('description:skipped');
+		expect(result.text).toContain('\ndescription: Mine.\n');
 	});
 });

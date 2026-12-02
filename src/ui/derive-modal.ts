@@ -42,7 +42,7 @@ const PROVIDER_NAMES: Record<EngineConfig['provider'], string> = {
 	'openai-compatible': 'an OpenAI-compatible server',
 };
 
-const REQUEST_LABELS: Record<RequestName, string> = { main: 'Main output', inline: 'Inline prompts', tags: 'AI tags', model: 'LM Studio model' };
+const REQUEST_LABELS: Record<RequestName, string> = { main: 'Main output', inline: 'Inline prompts', tags: 'AI tags', description: 'Description', model: 'LM Studio model' };
 /** The model row reads as a sentence, since it appears only while LM Studio reloads the model (4.0.10). */
 const MODEL_STATUS_TEXT = { pending: 'Loading the model in LM Studio…', done: 'Model loaded in LM Studio', failed: "LM Studio couldn't load the model", skipped: '' } as const;
 const STATUS_LABELS = { pending: 'Running…', done: 'Done', failed: 'Failed', skipped: 'Not needed' } as const;
