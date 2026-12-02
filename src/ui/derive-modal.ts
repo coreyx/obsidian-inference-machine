@@ -1,9 +1,10 @@
 import { Modal, Notice, Platform, Setting, type App, type ButtonComponent, type TFile } from 'obsidian';
 import { resolveRunConfig, type PopupOverrides } from '../core/resolve';
 import { subfolderSegments } from '../core/location';
+import { sourceType } from '../core/okf';
 import type { EngineConfig, OutputLocation, Template, TemplateChoices } from '../core/schema';
 import { matchTemplate } from '../core/triggers';
-import { forgetChoices, hasChoices, rememberChoice } from '../core/ui-state';
+import { CHOICE_FIELDS, forgetChoices, hasChoices, rememberChoice } from '../core/ui-state';
 import { isLocalEngine } from '../engines/factory';
 import { readNote } from '../obsidian/note-reader';
 import type { SettingsStore } from '../obsidian/settings-store';
@@ -12,6 +13,7 @@ import { askCollision, confirmLongNote } from './confirm-modals';
 import { createMarkdownEditor, type MarkdownEditor } from './preview-editor';
 import { addSubfolderField, SUBFOLDER_LABEL } from './subfolder-field';
 import { FolderSuggest, NoteSuggestModal } from './suggesters';
+import { TypeSuggest } from './type-suggest';
 
 /** What the popup needs from the plugin. */
 export interface DeriveContext {
@@ -85,6 +87,12 @@ export class DeriveModal extends Modal {
 	private runButton: ButtonComponent | undefined;
 	/** Whether the setup has a source note, template and engine; the folder is checked separately. */
 	private canRunSetup = false;
+	/** Use the source note's own OKF type for this run (Q76). Deliberately never remembered, so it's never the default. */
+	private keepSourceType = false;
+	/** False while OKF fields are on and there's no type, which keeps Run disabled (Q77). */
+	private typeValid = true;
+	/** Whether OKF fields apply to the current setup, so the progress list shows the description request. */
+	private okfOn = false;
 	private error: string[] = [];
 	private step: 'setup' | 'running' | 'preview' = 'setup';
 	private editors: MarkdownEditor[] = [];
@@ -112,7 +120,7 @@ export class DeriveModal extends Modal {
 		this.renderSetup();
 		// The submenu runs its template straight away (Q55). When something is missing, such as an engine
 		// or a usable folder, the setup step stays open and already says what.
-		if (this.options.runNow && this.canRunSetup && this.locationValid) void this.run();
+		if (this.options.runNow && this.canRunSetup && this.locationValid && this.typeValid) void this.run();
 	}
 
 	override onClose(): void {
@@ -170,12 +178,77 @@ export class DeriveModal extends Modal {
 
 	/** The popup's layer of settings: the current template's remembered choices, and a refused path being typed. */
 	private popup(): PopupOverrides {
-		const { engineId, location } = this.remembered;
+		const { engineId, location, okfType } = this.remembered;
 		const shown = this.typedLocation ?? location;
 		return {
 			...(engineId !== undefined ? { engineId } : {}),
 			...(shown !== undefined ? { location: shown } : {}),
+			...(okfType !== undefined ? { okfType } : {}),
+			...(this.keepSourceType && this.ownOkfType() !== undefined ? { keepSourceType: true } : {}),
 		};
+	}
+
+	/** The source note's own OKF type, from Obsidian's metadata cache; undefined for none or the placeholder `New` (Q86). */
+	private ownOkfType(): string | undefined {
+		const frontmatter = this.source ? this.app.metadataCache.getFileCache(this.source)?.frontmatter : undefined;
+		return frontmatter ? sourceType(frontmatter) : undefined;
+	}
+
+	/**
+	 * The Type row, when OKF fields are on for the template (Q82). It shows the
+	 * type that will be written, and offers the source's own type for this run
+	 * when the source has a real one (Q76). With no type at all, Run stays
+	 * disabled until one is typed (Q77).
+	 */
+	private renderType(el: HTMLElement, template: Template, typeInUse: string | undefined): void {
+		const ownType = this.ownOkfType();
+		const keeping = this.keepSourceType && ownType !== undefined;
+		// What applies when nothing is remembered: the template's type, then the global default.
+		const inheritedType = template.okfType ?? this.ctx.store.data.globalSettings.okfType;
+		const setting = new Setting(el).setName('Type');
+		const describe = (typed: string) => {
+			this.typeValid = keeping || typed.trim() !== '' || inheritedType !== undefined;
+			setting.settingEl.toggleClass('im-invalid', !this.typeValid);
+			setting.setDesc(
+				keeping
+					? 'The new note keeps the source note\'s type.'
+					: this.typeValid
+						? 'OKF fields are on for this template.'
+						: 'Choose a type: OKF fields are on for this template.',
+			);
+		};
+		if (ownType !== undefined) {
+			setting.addDropdown((dropdown) =>
+				dropdown
+					.addOption('template', 'Use this type')
+					.addOption('source', `Keep the source's type (${ownType})`)
+					.setValue(keeping ? 'source' : 'template')
+					.onChange((value) => {
+						this.keepSourceType = value === 'source';
+						this.renderSetup();
+					}),
+			);
+		}
+		if (!keeping) {
+			setting.addText((text) => {
+				text.setPlaceholder(inheritedType ?? 'Type').setValue(typeInUse ?? '');
+				const set = (value: string) => {
+					const typed = value.trim();
+					const templateId = this.templateId;
+					// An emptied field goes back to the template's type rather than remembering "no type".
+					if (templateId !== undefined) {
+						void this.ctx.store.update((d) =>
+							typed === '' ? forgetChoices(d.ui, templateId, ['okfType']) : rememberChoice(d.ui, templateId, 'okfType', typed),
+						);
+					}
+					describe(value);
+					this.updateRunButton();
+				};
+				text.onChange(set);
+				new TypeSuggest(this.app, text.inputEl, () => this.ctx.store.data.globalSettings.suggestedTypes, set);
+			});
+		}
+		describe(typeInUse ?? '');
 	}
 
 	/**
@@ -258,6 +331,8 @@ export class DeriveModal extends Modal {
 			b.setButtonText(this.source ? 'Change' : 'Choose a note').onClick(() => {
 				new NoteSuggestModal(this.app, (file) => {
 					this.source = file;
+					// The source's own type belonged to the previous note.
+					this.keepSourceType = false;
 					// The selection belonged to the previous note.
 					this.selection = undefined;
 					this.renderSetup();
@@ -325,6 +400,10 @@ export class DeriveModal extends Modal {
 			});
 		}
 
+		this.okfOn = template !== undefined && resolved?.okf.enabled === true;
+		this.typeValid = true;
+		if (template && this.okfOn) this.renderType(el, template, resolved?.okf.type);
+
 		const engine = resolved?.engine;
 		new Setting(el)
 			.setName('Engine')
@@ -348,11 +427,11 @@ export class DeriveModal extends Modal {
 		const templateId = this.templateId;
 		if (templateId !== undefined && hasChoices(data.ui, templateId)) {
 			new Setting(el)
-				.setDesc('The engine and location above were chosen in this popup for this template.')
+				.setDesc('The engine, location or type above were chosen in this popup for this template.')
 				.addButton((b) =>
 					b.setButtonText('Use template settings').onClick(() => {
 						this.typedLocation = undefined;
-						void this.ctx.store.update((d) => forgetChoices(d.ui, templateId, ['engineId', 'location']));
+						void this.ctx.store.update((d) => forgetChoices(d.ui, templateId, CHOICE_FIELDS));
 						this.renderSetup();
 					}),
 				);
@@ -369,7 +448,7 @@ export class DeriveModal extends Modal {
 			.addButton((b) => {
 				this.runButton = b;
 				b.setButtonText('Run').setCta().onClick(() => void this.run());
-				if (canRun && this.locationValid) window.setTimeout(() => b.buttonEl.focus(), 0);
+				if (canRun && this.locationValid && this.typeValid) window.setTimeout(() => b.buttonEl.focus(), 0);
 			});
 		this.canRunSetup = canRun;
 		this.updateRunButton();
@@ -385,7 +464,7 @@ export class DeriveModal extends Modal {
 
 	/** Enables Run, and Mod+Enter, only when the setup is complete and the folder can be used. */
 	private updateRunButton(): void {
-		const ready = this.canRunSetup && this.locationValid;
+		const ready = this.canRunSetup && this.locationValid && this.typeValid;
 		this.runButton?.setDisabled(!ready);
 		this.primaryAction = ready ? () => void this.run() : undefined;
 	}
@@ -403,7 +482,8 @@ export class DeriveModal extends Modal {
 
 		const statusList = el.createEl('ul', { cls: 'im-status' });
 		const rows = new Map<RequestName, HTMLElement>();
-		for (const name of ['main', 'inline', 'tags'] as const) {
+		// The description request exists only with OKF fields on (Q80).
+		for (const name of this.okfOn ? (['main', 'inline', 'tags', 'description'] as const) : (['main', 'inline', 'tags'] as const)) {
 			const row = statusList.createEl('li', { text: `${REQUEST_LABELS[name]}: waiting` });
 			rows.set(name, row);
 		}

@@ -212,7 +212,7 @@ Three smaller rules, decided here:
   - `save()` trims `okfType`, and an empty value means unset. It forgets the remembered `okfType` through `changedChoiceFields` (TASK-3).
 
 #### [MODIFY] `src/ui/derive-modal.ts`
-- [ ] **TASK-14:** OKF fields in the popup:
+- [x] **TASK-14:** OKF fields in the popup:
   - **Type row:** when the resolved config has `okf.enabled`, a **Type** row with a text field and `TypeSuggest` is shown under **Output location**.
     - The field starts with the remembered `okfType`, else the template's, else the global default.
     - Typing remembers it per template (Q82).
