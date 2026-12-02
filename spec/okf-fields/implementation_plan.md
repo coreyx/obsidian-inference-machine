@@ -226,7 +226,7 @@ Three smaller rules, decided here:
 ### Tests and docs
 
 #### [MODIFY] `test/core/*.test.ts`, `test/run/run-controller.test.ts`, `test/obsidian/settings-store.test.ts` and [NEW] `test/core/okf.test.ts`, `test/core/description-request.test.ts`
-- [ ] **TASK-15:** Unit tests:
+- [x] **TASK-15:** Unit tests:
   - **`okf.ts` helpers:**
     - `sourceType`: text, number, single-item list, `New`, empty, multi-item list.
     - `okfResource`: `resource` wins, an `http(s)` `source` is used, a non-web `source` isn't.

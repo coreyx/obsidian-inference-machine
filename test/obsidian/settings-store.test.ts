@@ -90,6 +90,22 @@ describe('normalizePluginData', () => {
 		expect(data.ui.templateChoices).toEqual({ t1: { location } });
 	});
 
+	it('keeps the OKF settings and a remembered OKF type through a load (spec/okf-fields)', () => {
+		const raw = {
+			schemaVersion: SCHEMA_VERSION,
+			globalSettings: { okfFields: true, okfType: 'Reference', suggestedTypes: ['Webpage Summary', 'Guide'] },
+			templates: [{ id: 't1', name: 'Summary', prompt: 'Summarize this.', okfFields: false, okfType: 'Webpage Summary' }],
+			ui: { templateChoices: { t1: { okfType: 'Guide' } } },
+		};
+		const { data, warnings } = normalizePluginData(raw);
+		expect(warnings).toEqual([]);
+		expect(data.globalSettings).toMatchObject(raw.globalSettings);
+		expect(data.templates).toEqual(raw.templates);
+		expect(data.ui).toEqual(raw.ui);
+		// Loading the normalized data again changes nothing, so nothing is rewritten.
+		expect(normalizePluginData(data).changed).toBe(false);
+	});
+
 	it('drops a remembered folder that leads out of the source\'s folder', () => {
 		const { data } = normalizePluginData({
 			schemaVersion: SCHEMA_VERSION,
