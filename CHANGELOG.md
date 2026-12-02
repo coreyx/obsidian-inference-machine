@@ -4,6 +4,19 @@ All notable changes to Inference Machine are recorded here. The format follows [
 
 ## [Unreleased]
 
+### Added
+
+- **OKF fields:** an opt-in setting that gives each new note the frontmatter the [Open Knowledge Format](https://okf.md/spec/) asks for. It's off by default, and each template can turn it on or off for itself. With it on, the new note gets:
+  - `type` first: the template's **OKF type**, or the **Default type** from the settings.
+  - A one-line `description` of the new note, written by the model in a short extra request.
+  - `created` as the date and time the note was written.
+  - `generated` with `by: tool:inference-machine` and the time, including your time zone's offset.
+  - `resource`: the web address the note is about.
+
+  The source's `type`, `description`, `created` and a `status: draft` aren't copied. With the setting off, notes are written exactly as before.
+- **Type in the popup:** with OKF fields on, a **Type** row shows the note's type. It's remembered per template, and **Keep the source's type** is offered for one run. `type: New` counts as no type. **Run** stays disabled until there's a type.
+- **Type suggestions:** type fields suggest the types your notes already use, plus a **Suggested types** list in the settings.
+
 ## [0.5.0] - 2026-11-26
 
 ### Added
