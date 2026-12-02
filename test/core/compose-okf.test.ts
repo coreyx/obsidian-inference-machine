@@ -69,7 +69,7 @@ describe('composeNote: OKF fields', () => {
 	});
 
 	it('writes no OKF fields without a type, which the run controller refuses first', async () => {
-		const { text } = await compose({ ...summary, okfType: undefined } as Template);
+		const { text } = await compose({ ...summary, okfType: undefined });
 		expect(text).not.toContain('generated');
 	});
 });
