@@ -111,7 +111,7 @@ Three smaller rules, decided here:
 ### Core rules
 
 #### [NEW] `src/core/okf.ts`
-- [ ] **TASK-4:** Pure helpers for OKF fields, each with TSDoc:
+- [x] **TASK-4:** Pure helpers for OKF fields, each with TSDoc:
   - `PLACEHOLDER_TYPE = 'New'`.
   - `sourceType(properties)`: the source's real type, or undefined (Q76, Q86).
     - A text or number value counts.
