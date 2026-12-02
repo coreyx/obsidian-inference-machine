@@ -5,6 +5,7 @@ import { readNote } from '../../src/obsidian/note-reader';
 import { createNote, ensureFolder, fileAt, notePath, openNote, outputFolder, planPath } from '../../src/obsidian/note-writer';
 import { Secrets, secretIdFrom } from '../../src/obsidian/secrets';
 import { VaultTagIndex } from '../../src/obsidian/tag-index';
+import { vaultTypeCounts } from '../../src/obsidian/type-index';
 import { FakeApp } from '../fake-app';
 
 const alphaText = '---\ntags: [Project, area/work]\nauthor: Ada\n---\n# Alpha\n\nAn #idea and a second #Project mention.\n';
@@ -56,6 +57,22 @@ describe('readNote', () => {
 		const fake = new FakeApp({ 'Plain.md': 'Just text' });
 		const note = await readNote(fake.app, fake.file('Plain.md'));
 		expect(note).toMatchObject({ body: 'Just text', frontmatterText: '', properties: {}, frontmatterTags: [], inlineTags: [] });
+	});
+});
+
+describe('vaultTypeCounts (Q79)', () => {
+	it('counts each note\'s type, leaving out placeholders, empty values and lists', () => {
+		const fake = new FakeApp({
+			'A.md': '---\ntype: Webpage Summary\n---\nx',
+			'B.md': '---\nType: Webpage Summary\n---\nx',
+			'C.md': '---\ntype: [Guide]\n---\nx',
+			'D.md': '---\ntype: New\n---\nx',
+			'E.md': '---\ntype: [A, B]\n---\nx',
+			'F.md': '---\ntype: ""\n---\nx',
+			'G.md': 'No frontmatter',
+			'H.canvas': '{}',
+		});
+		expect(vaultTypeCounts(fake.app)).toEqual(new Map([['Webpage Summary', 2], ['Guide', 1]]));
 	});
 });
 

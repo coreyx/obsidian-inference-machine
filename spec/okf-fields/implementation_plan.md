@@ -190,7 +190,7 @@ Three smaller rules, decided here:
 ### Vault and UI
 
 #### [NEW] `src/obsidian/type-index.ts`
-- [ ] **TASK-10:** `vaultTypeCounts(app)`:
+- [x] **TASK-10:** `vaultTypeCounts(app)`:
   - Counts the `type` value in each Markdown file's cached frontmatter (`metadataCache.getFileCache(file)?.frontmatter`) through `sourceType`, so `New`, lists and empty values are left out.
   - Computed when a suggestion list opens; nothing is kept between openings.
 
