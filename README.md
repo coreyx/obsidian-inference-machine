@@ -128,6 +128,7 @@ Every setting below is optional. A template that leaves one unset uses the defau
 - **Engine**, **skip preview**, **open the new note**, and a **link back to the source** under a heading (`# References` by default). The link follows your vault's link settings.
 - **Tag settings**, including preferred tags for AI tagging.
 - **Carry leading images** and **copy the source's frontmatter** (see below).
+- **OKF fields** and the **OKF type** (see [OKF fields](#okf-fields)).
 - **Triggers:** rules that preselect the template in the popup (see below).
 
 ### Carrying images and frontmatter from the source
@@ -144,7 +145,32 @@ The built-in templates use them as follows:
 - Flashcards carries neither.
 - The Recipe card, Book reference and Movie reference examples carry images, such as a dish photo, cover or poster, but not properties, because they define their own.
 
-Copied properties make a derived note match the same property triggers as its source. For example, a Key points note made from a `type: book` note also has `type: book`. To avoid that, add the property to **Properties not to copy**.
+Copied properties make a derived note match the same property triggers as its source. For example, a Key points note made from a `type: book` note also has `type: book`. To avoid that, add the property to **Properties not to copy**, or turn on OKF fields (below), which give the new note its own type.
+
+### OKF fields
+
+**Add OKF fields** (off by default) gives each new note the frontmatter the [Open Knowledge Format](https://okf.md/spec/) asks for. OKF requires one thing of every note: a `type`. You'll find the setting under **OKF fields** in the plugin's settings, and each template can turn it on or off for itself. With it off, notes are written exactly as before.
+
+With it on, the new note gets:
+
+- **`type`:** first in the frontmatter. It's the template's **OKF type**, or the **Default type** from the settings when the template has none. The source's own type isn't copied: a summary of a web clipping isn't a web clipping.
+- **`description`:** one line of at most 25 words describing the new note, which the model writes in a short extra request after the main one. It starts with what the note does, such as "Explains…", never "This note…" or "A summary of…". A line that breaks these rules is left out rather than shortened, and so is the key: the note never gets an empty `description`. It takes the place of a `description` copied from the source, or goes right after `type`. A template that sets its own `description` property keeps it, and no request is sent.
+- **`created`:** the date and time the note was written, such as `2026-11-30T09:15:00`, where the template puts `created`, or after `type` and `description`. A `created` from the source isn't copied.
+- **`generated`:** right after `created`, saying who wrote the note and when, with your time zone's offset:
+
+  ```yaml
+  generated:
+    by: tool:inference-machine
+    at: "2026-11-30T09:15:00-08:00"
+  ```
+
+- **`resource`:** the web address the note is about, right after `source`. It's the source's `resource`, or its `source` when that's a web address, as Web Clipper writes it. Without either, it's left out.
+
+A source's `status: draft` isn't copied, since a summary of a draft isn't a draft. Everything else is copied as usual, and the link back to the source stays at the end.
+
+In the popup, a **Type** row shows the type the note will get. You can change it, and the popup remembers your change for that template, like the engine and location. When the source note has a type of its own, the row also offers **Keep the source's type** for that run. That choice is never remembered, and `type: New`, a common placeholder for "not typed yet", counts as no type. With no type at all, **Run** stays disabled until you enter one.
+
+Type fields suggest the types your notes already use, most used first, as you type. Add other types you use to **Suggested types** in the settings, one per line. You can still type any type.
 
 ### Triggers
 
@@ -211,7 +237,7 @@ The [`examples`](examples) folder has three templates to import: **Recipe card**
 
 Inference Machine only connects to the network when you run a template, test an engine, list models or detect LM Studio, and only to the engine you configure.
 
-- **What's sent:** the source note's filename and full contents, including its frontmatter, go to the engine you choose, and to no other service. With AI tagging on, your vault's tag names are sent too.
+- **What's sent:** the source note's filename and full contents, including its frontmatter, go to the engine you choose, and to no other service. With AI tagging on, your vault's tag names are sent too. With OKF fields on, the new note's text is sent once more, to ask for its description.
 - **Who receives it:** a remote engine's provider (Anthropic, OpenAI, Google, or the server you configured) receives it under their terms. A local engine such as LM Studio keeps everything on your device or network. The popup labels each engine **Local** or **Remote** before you run.
 - **API keys** are kept in Obsidian's secret storage, never in the plugin's settings file, and never written into notes or error messages. Secret storage stays on the device, so **enter your keys again on each device** you use.
 

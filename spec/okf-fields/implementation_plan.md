@@ -255,7 +255,7 @@ Three smaller rules, decided here:
   6. **Suggestions:** the type field suggests a type used by another vault note, filtered by the typed text.
 
 #### [MODIFY] `README.md`
-- [ ] **TASK-17:** Document **OKF fields**:
+- [x] **TASK-17:** Document **OKF fields**:
   - What each key gets, and where it goes.
   - Opt-in globally and per template.
   - The popup's **Type** row and **Keep the source's type**.
