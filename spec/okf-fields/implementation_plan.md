@@ -136,7 +136,7 @@ Three smaller rules, decided here:
     - Writing key by key means no long value is folded.
 
 #### [NEW] `src/core/description-request.ts`
-- [ ] **TASK-5:** The description request (Q80):
+- [x] **TASK-5:** The description request (Q80):
   - `buildDescriptionRequest({ title, body })`: the system prompt states the rules.
     - One line of at most 25 words, describing the text given.
     - Start with what the content does ("Explains…", "Compares…").
