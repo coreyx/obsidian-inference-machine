@@ -1,5 +1,30 @@
 # Release notes
 
+## 0.6.0 (2026-12-01)
+
+New notes can now carry the frontmatter the [Open Knowledge Format](https://okf.md/spec/) asks for. To update now, run **BRAT: Plugins: Check for updates to all beta plugins and UPDATE** from the command palette.
+
+### OKF fields, when you want them
+
+Turn on **Add OKF fields** in **Settings → Inference Machine → OKF fields**, or for a single template in its editor. It's off by default, and with it off your notes are written exactly as before. With it on, each new note starts with:
+
+- `type`: the template's **OKF type**, or the **Default type** from the settings.
+- `created`: the date and time the note was written.
+- `generated`: `by: tool:inference-machine`, and the same time with your time zone's offset.
+
+It also gets a `resource` with the web address the note is about, right after `source`, and a one-line `description` of the new note. The model writes the description in a short extra request after the main one. If the answer isn't a usable one-liner, the note gets no description and the preview says why.
+
+The source's `type`, `description` and `created` aren't copied into the new note, and neither is `status: draft`.
+
+### Choosing the type
+
+With OKF fields on, the popup has a **Type** row:
+
+- It suggests the types your notes already use, plus any you list under **Suggested types** in the settings. You can also type a new one.
+- A type you enter is remembered for that template. **Use template settings** forgets it.
+- If the source note has a type of its own, **Keep the source's type** uses it for that one run.
+- `type: New` counts as no type. **Run** stays disabled until the note has a type.
+
 ## 0.5.0 (2026-11-26)
 
 You can now run a template on just part of a note. To update now, run **BRAT: Plugins: Check for updates to all beta plugins and UPDATE** from the command palette.

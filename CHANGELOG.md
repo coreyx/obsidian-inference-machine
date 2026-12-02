@@ -4,6 +4,8 @@ All notable changes to Inference Machine are recorded here. The format follows [
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-01
+
 ### Added
 
 - **OKF fields:** an opt-in setting that gives each new note the frontmatter the [Open Knowledge Format](https://okf.md/spec/) asks for. It's off by default, and each template can turn it on or off for itself. With it on, the new note gets:
