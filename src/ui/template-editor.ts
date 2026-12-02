@@ -10,6 +10,7 @@ import type { SettingsStore } from '../obsidian/settings-store';
 import { addSubfolderField, SUBFOLDER_LABEL } from './subfolder-field';
 import { FolderSuggest } from './suggesters';
 import { createTemplateField, type TemplateFieldEditor, type TemplateFieldOptions } from './template-field';
+import { TypeSuggest } from './type-suggest';
 
 /** Booleans a template can set or inherit (design decision 3). */
 type TriState = boolean | undefined;
@@ -140,6 +141,7 @@ export class TemplateEditorModal extends Modal {
 		this.renderTriggers(scroller);
 		this.renderProperties(scroller);
 		this.renderOutput(scroller, inherited);
+		this.renderOkf(scroller, inherited);
 		this.renderTagging(scroller, inherited);
 
 		if (this.error) el.createDiv({ cls: 'im-error', text: this.error, attr: { role: 'alert' } });
@@ -305,6 +307,31 @@ export class TemplateEditorModal extends Modal {
 		);
 	}
 
+	/** The template's OKF switch and type (spec/okf-fields). The type field shows only while OKF fields apply to the template. */
+	private renderOkf(el: HTMLElement, inherited: RunConfig): void {
+		const draft = this.draft;
+		new Setting(el).setName('OKF fields').setHeading();
+		triState(
+			new Setting(el).setName('OKF fields').setDesc('Give this template\'s notes a type, a description, the web address they\'re about and who generated them.'),
+			draft.okfFields,
+			inherited.okf.enabled,
+			(v) => {
+				setOptional(draft, 'okfFields', v);
+				this.render();
+			},
+		);
+		if (!(draft.okfFields ?? inherited.okf.enabled)) return;
+		new Setting(el)
+			.setName('OKF type')
+			.setDesc('The type of this template\'s notes. It replaces a "type" property above. Empty: the default type from the settings.')
+			.addText((text) => {
+				text.setPlaceholder(inherited.okf.type ?? 'No default type').setValue(draft.okfType ?? '');
+				const set = (value: string) => setOptional(draft, 'okfType', value.trim());
+				text.onChange(set);
+				new TypeSuggest(this.app, text.inputEl, () => this.store.data.globalSettings.suggestedTypes, set);
+			});
+	}
+
 	private renderTagging(el: HTMLElement, inherited: RunConfig): void {
 		const tagging = (this.draft.tagging ??= {});
 		const t = inherited.tagging;
@@ -399,7 +426,7 @@ export class TemplateEditorModal extends Modal {
 
 		await this.store.update((data) => {
 			const index = data.templates.findIndex((t) => t.id === draft.id);
-			// Q61: a changed engine or location replaces what the popup remembered for it.
+			// Q61, Q82: a changed engine, location or OKF type replaces what the popup remembered for it.
 			forgetChoices(data.ui, draft.id, changedChoiceFields(data.templates[index], draft));
 			if (index === -1) data.templates.push(draft);
 			else data.templates[index] = draft;

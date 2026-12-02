@@ -206,7 +206,7 @@ Three smaller rules, decided here:
   - **Suggested types**: a text area for `suggestedTypes`, one per line or comma-separated, with the description "Offered in type fields alongside the types your vault already uses."
 
 #### [MODIFY] `src/ui/template-editor.ts`
-- [ ] **TASK-13:** OKF fields in the template editor:
+- [x] **TASK-13:** OKF fields in the template editor:
   - **OKF fields**: Inherit (On or Off, as inherited), On or Off, using `triState`.
   - **OKF type**: a text field with `TypeSuggest`. Its placeholder shows the inherited default type, or "No default type". It's shown when OKF fields resolve to on for this template.
   - `save()` trims `okfType`, and an empty value means unset. It forgets the remembered `okfType` through `changedChoiceFields` (TASK-3).

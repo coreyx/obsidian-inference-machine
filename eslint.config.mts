@@ -91,7 +91,7 @@ export default defineConfig(
 				'warn',
 				{
 					enforceCamelCaseLower: true,
-					brands: [...DEFAULT_BRANDS, 'LM Studio', 'Inference Machine', 'Web Clipper', 'Spaced Repetition'],
+					brands: [...DEFAULT_BRANDS, 'LM Studio', 'Inference Machine', 'Web Clipper', 'Spaced Repetition', 'OKF', 'Open Knowledge Format'],
 				},
 			],
 		},
